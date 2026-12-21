@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AI 아레나 — GenRank.com 브랜드 카드 배틀</title>
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- 상단 HUD -->
+    <header class="top-hud">
+      <div class="hud-left">
+        <button id="btn-home" class="brand-logo" type="button" title="로비로 돌아가기">
+          <span class="logo-icon">⚔️</span>
+          <span class="logo-text">AI 아레나</span>
+        </button>
+        <div id="hud-category-pill" class="pill pill-category hidden"></div>
+        <div id="hud-week-pill" class="pill pill-week">📅 주차 로딩 중...</div>
+        <div id="hud-mode-badge" class="pill pill-sample">🧪 샘플 데이터</div>
+      </div>
+
+      <div id="hud-battle-center" class="hud-center hidden">
+        <div class="turn-badge">
+          <span class="turn-label">TURN</span>
+          <strong id="hud-turn-val">1 / 4</strong>
+        </div>
+        <div class="energy-bar" id="hud-energy-bar" title="이번 턴 사용 가능한 에너지">
+          <span class="energy-bolt">⚡</span>
+          <strong id="hud-energy-val">3 / 3</strong>
+        </div>
+        <button id="btn-blind-toggle" class="btn-chip" type="button" title="수치 공개(전략) / 수치 숨김(추리) 전환">
+          👁️ 전략 모드
+        </button>
+      </div>
+
+      <div class="hud-right">
+        <button id="btn-help" class="icon-btn" type="button" aria-label="게임 규칙 보기" title="게임 규칙">?</button>
+        <button id="btn-mute" class="icon-btn" type="button" aria-label="사운드 켜기/끄기" title="사운드">🔊</button>
+      </div>
+    </header>
+
+    <!-- 글로벌 에러 / 알림 토스트 -->
+    <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+    <!-- 메인 콘텐츠 (단일 main 랜드마크) -->
+    <main class="main-content">
+      <!-- 화면 1: 로비 (카테고리 선택 & 즉시 시작) -->
+      <section id="lobby-view" class="lobby-view">
+      <section class="hero-card">
+        <div class="hero-kicker">GENRANK.COM API × 3-LANE TACTICAL CARD BATTLE</div>
+        <h1 class="hero-title">
+          AI마다 편애하는 브랜드가 다르다.<br />
+          <span class="gradient-text">3개 AI 아레나를 점령하라!</span>
+        </h1>
+        <p class="hero-desc">
+          ChatGPT, 네이버 AI 브리핑, Gemini, Claude의 <strong>실제 브랜드 추천 데이터</strong>가 카드 파워가 됩니다.
+          순위 급상승 모멘텀, 공언급 콤보, 인용 출처 버프를 조합해 4턴 안에 2개 이상의 AI 아레나를 장악하세요!
+        </p>
+
+        <div class="how-strip">
+          <div class="how-item">
+            <span class="how-num">1</span>
+            <div>
+              <strong>AI별 실전 파워</strong>
+              <p>같은 브랜드도 ChatGPT vs 네이버 AI 아레나에서 파워가 다릅니다.</p>
+            </div>
+          </div>
+          <div class="how-item">
+            <span class="how-num">2</span>
+            <div>
+              <strong>공언급 콤보 & 출처 버프</strong>
+              <p>AI가 자주 함께 추천하는 짝꿍 브랜드 콤보(+24)와 블로그·유튜브 버프!</p>
+            </div>
+          </div>
+          <div class="how-item">
+            <span class="how-num">3</span>
+            <div>
+              <strong>4턴 속전속결 승부</strong>
+              <p>3개 아레나 중 2개 이상 점령 시 승리 · 결과 카드로 바로 공유!</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="lobby-controls">
+          <div class="search-box">
+            <span class="search-icon">🔍</span>
+            <input id="category-search" type="search" placeholder="카테고리 검색 (예: 카페, 러닝화, AI, 증권)..." autocomplete="off" />
+          </div>
+          <label class="mode-switch">
+            <input id="lobby-blind-checkbox" type="checkbox" />
+            <span>🙈 추리 모드 (배치 전 파워 숨김)</span>
+          </label>
+        </div>
+
+        <div id="category-grid" class="category-grid">
+          <!-- 동적 렌더링 -->
+        </div>
+
+        <div id="lobby-error" class="error-box hidden"></div>
+      </section>
+      </section>
+
+      <!-- 화면 2: 배틀 아레나 -->
+      <section id="battle-view" class="battle-view hidden">
+      <!-- 진행 안내 배너 -->
+      <div class="battle-banner">
+        <div id="battle-status-text" class="battle-status-text">
+          카드를 선택한 뒤 원하는 AI 아레나를 클릭(탭)해 배치하세요!
+        </div>
+        <button id="btn-show-log" class="btn-chip btn-chip-sm" type="button">📜 배틀 로그</button>
+      </div>
+
+      <!-- 3개 AI 아레나 그리드 -->
+      <section id="lanes-grid" class="lanes-grid" aria-label="AI 아레나 전장">
+        <!-- 3개 레인 동적 렌더링 -->
+      </section>
+
+      <!-- 하단 손패 및 턴 조작 도크 -->
+      <section class="hand-dock">
+        <div class="hand-header">
+          <div class="hand-meta">
+            <span>내 손패 <strong id="hand-count">5</strong>장</span>
+            <span class="dot-sep">·</span>
+            <span>남은 덱 <strong id="deck-count">4</strong>장</span>
+            <span id="combo-hint-pill" class="combo-hint-pill hidden">🔗 콤보 짝꿍이 전장에 있습니다!</span>
+          </div>
+          <div class="hand-actions">
+            <button id="btn-undo" class="btn btn-secondary" type="button" disabled>↩ 되돌리기</button>
+            <button id="btn-end-turn" class="btn btn-primary" type="button">⚔️ 턴 종료 · 공개!</button>
+          </div>
+        </div>
+
+        <div id="player-hand" class="player-hand" role="list" aria-label="플레이어 손패">
+          <!-- 카드 동적 렌더링 -->
+        </div>
+      </section>
+      </section>
+    </main>
+
+    <!-- 푸터 (필수 출처 표기) -->
+    <footer class="app-footer">
+      <span><strong>출처: GenRank.com</strong></span>
+      <span class="dot-sep">·</span>
+      <span id="footer-week">측정 주차: -</span>
+      <span class="dot-sep">·</span>
+      <span id="footer-api-note">API 키는 서버(.env)에서만 사용되며 브라우저에 노출되지 않습니다</span>
+    </footer>
+  </div>
+
+  <!-- 결과 모달 -->
+  <div id="result-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="result-title">
+    <div class="modal-card result-card">
+      <div id="result-badge" class="result-badge">VICTORY</div>
+      <h2 id="result-title" class="result-title">AI 아레나 승리!</h2>
+      <p id="result-subtitle" class="result-subtitle"></p>
+
+      <div id="result-lanes" class="result-lanes"></div>
+
+      <div id="result-mvp" class="result-mvp"></div>
+
+      <div class="result-insights">
+        <div class="insights-title">📊 이번 매치의 실제 GenRank 데이터 팩트</div>
+        <ul id="result-insights-list"></ul>
+        <div class="insights-meta">
+          <span id="result-week-text"></span> · <strong>출처: GenRank.com</strong>
+        </div>
+      </div>
+
+      <div class="result-actions">
+        <button id="btn-share-copy" class="btn btn-accent" type="button">📋 결과 카드 복사</button>
+        <button id="btn-rematch" class="btn btn-primary" type="button">🔄 다시 대결하기</button>
+        <button id="btn-back-lobby" class="btn btn-secondary" type="button">🗺️ 다른 카테고리</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 규칙 도움말 모달 -->
+  <div id="help-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="help-title">
+    <div class="modal-card help-card">
+      <div class="modal-header">
+        <h2 id="help-title">⚔️ AI 아레나 게임 규칙</h2>
+        <button id="btn-close-help" class="icon-btn" type="button" aria-label="닫기">✕</button>
+      </div>
+      <div class="help-body">
+        <div class="help-block">
+          <h3>🎯 승리 조건</h3>
+          <p>총 <strong>4턴</strong> 동안 3개의 AI 아레나에 브랜드 카드(구역당 최대 3장)와 출처 버프 카드를 배치해, <strong>2개 이상의 아레나를 점령</strong>하면 승리합니다. 동점 시 총합 파워로 승부를 가립니다.</p>
+        </div>
+        <div class="help-block">
+          <h3>⚡ GenRank 4대 데이터 규칙</h3>
+          <ul>
+            <li><strong>AI 서비스별 차이 (/matrix)</strong>: 각 브랜드는 배치된 AI 아레나(ChatGPT·네이버 AI·Gemini·Claude)에서의 실제 언급률 점수를 기본 파워로 얻습니다.</li>
+            <li><strong>순위 변동 패시브 (/rankings)</strong>: 전주 대비 ▲2 이상 급상승 시 <code>+10</code>, ▲1 상승 시 <code>+5</code>, ▼ 하락 브랜드는 열세 구역 배치 시 <code>+12 언더독 반격</code>!</li>
+            <li><strong>공언급 콤보 (/graph)</strong>: AI 답변에 자주 함께 언급되는 짝꿍 브랜드 2장을 같은 아레나에 놓으면 각각 <code>+12 (총 +24)</code> 콤보가 터집니다.</li>
+            <li><strong>인용 출처 버프 (/citations)</strong>: 블로그·유튜브·공식홈·커뮤니티 카드를 사용해 아군을 강화하며, 해당 AI가 선호하는 출처면 효과가 더 커집니다.</li>
+          </ul>
+        </div>
+        <div class="help-block">
+          <h3>🔑 실시간 GenRank API v2 연동 방법</h3>
+          <p>프로젝트 루트의 <code>.env</code> 파일에 <code>GENRANK_API_KEY=grk_...</code>를 설정하고 서버를 재시작하면 샘플 데이터 대신 <strong>실시간 GenRank API v2</strong> 데이터(서버 캐시 적용)로 자동 전환됩니다.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 배틀 로그 모달 -->
+  <div id="log-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card log-card">
+      <div class="modal-header">
+        <h2>📜 배틀 로그</h2>
+        <button id="btn-close-log" class="icon-btn" type="button" aria-label="닫기">✕</button>
+      </div>
+      <ul id="battle-log-list" class="log-list"></ul>
+    </div>
+  </div>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

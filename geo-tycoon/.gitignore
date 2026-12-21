@@ -1,0 +1,5 @@
+.godot/
+.godot-xdg/
+logs/
+build/web/
+art/out/
