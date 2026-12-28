@@ -6,7 +6,8 @@
   "description": "AI 아레나: GenRank.com API 기반 AI 브랜드 카드 배틀 게임 (개발 트랙 프로토타입)",
   "scripts": {
     "start": "node server.mjs",
-    "dev": "node --watch server.mjs"
+    "dev": "node --watch server.mjs",
+    "test": "node --test test/*.test.mjs"
   },
   "engines": {
     "node": ">=20.0.0"

@@ -36,6 +36,22 @@ const MIME_TYPES = {
   '.pck': 'application/octet-stream',
 };
 
+function parseChallenge(searchParams) {
+  const shop = (searchParams.get('challenge_shop') || '').trim().slice(0, 24);
+  const scoreRaw = Number(searchParams.get('challenge_score'));
+  const rankRaw = Number(searchParams.get('challenge_rank'));
+  const grade = (searchParams.get('challenge_grade') || '').trim().slice(0, 6);
+  if (!shop || !Number.isFinite(scoreRaw) || scoreRaw <= 0 || scoreRaw > 100) return null;
+  return {
+    shop,
+    week: (searchParams.get('challenge_week') || '').slice(0, 10),
+    mode: searchParams.get('challenge_mode'),
+    score: +scoreRaw.toFixed(1),
+    rank: Number.isFinite(rankRaw) && rankRaw >= 1 && rankRaw <= 20 ? Math.round(rankRaw) : 1,
+    grade: grade || 'S',
+  };
+}
+
 function getOrigin(req) {
   const proto = req.headers['x-forwarded-proto'] || 'http';
   const host = req.headers['x-forwarded-host'] || req.headers.host || `127.0.0.1:${PORT}`;
@@ -220,6 +236,7 @@ const server = http.createServer(async (req, res) => {
       const reqRegion = url.searchParams.get('region') || regionsRes.regions?.[0]?.slug || 'seoul-gangnam';
       const reqLeaf = url.searchParams.get('leaf') || 'places-cafes';
       const myShopName = url.searchParams.get('shop') || '';
+      const challenge = parseChallenge(url.searchParams);
       const defaultDeck = await genrankClient.getLocalShopDeck(reqRegion, reqLeaf, myShopName);
       return sendHtml(
         res,
@@ -231,6 +248,7 @@ const server = http.createServer(async (req, res) => {
           defaultDeck,
           initialClientId: '__my_shop__',
           myShopName,
+          challenge,
         })
       );
     }
@@ -240,6 +258,7 @@ const server = http.createServer(async (req, res) => {
       const regionSlug = decodeURIComponent(regionLeafMatch[1]);
       const leafKey = decodeURIComponent(regionLeafMatch[2]);
       const myShopName = url.searchParams.get('shop') || '';
+      const challenge = parseChallenge(url.searchParams);
       const [regionsRes, deck] = await Promise.all([
         genrankClient.listRegions(''),
         genrankClient.getLocalShopDeck(regionSlug, leafKey, myShopName),
@@ -253,6 +272,7 @@ const server = http.createServer(async (req, res) => {
           deck,
           initialClientId: '__my_shop__',
           myShopName,
+          challenge,
         })
       );
     }
@@ -261,6 +281,7 @@ const server = http.createServer(async (req, res) => {
     if (regionOnlyMatch && req.method === 'GET') {
       const regionSlug = decodeURIComponent(regionOnlyMatch[1]);
       const myShopName = url.searchParams.get('shop') || '';
+      const challenge = parseChallenge(url.searchParams);
       const [regionsRes, deck] = await Promise.all([
         genrankClient.listRegions(''),
         genrankClient.getLocalShopDeck(regionSlug, 'places-cafes', myShopName),
@@ -274,6 +295,7 @@ const server = http.createServer(async (req, res) => {
           deck,
           initialClientId: '__my_shop__',
           myShopName,
+          challenge,
         })
       );
     }
