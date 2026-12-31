@@ -21,6 +21,8 @@ function write(file, data) {
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, data);
 }
+// Space actual network calls, including the two parallel /runs checks.
+api.requestIntervalMs = 2100;
 const catalog = await api.listRegions('');
 const regions = catalog.regions.filter(r => !process.env.PREVIEW || ['seoul-dobong','seoul-gangnam','busan-haeundae'].includes(r.slug))
   .map(r => ({...r, leaves: r.leaves.filter(l => l.key === 'places-cafes' || l.key === 'services-beauty-hair')}))
@@ -61,7 +63,7 @@ for (const region of regions) {
     page(route, html);
     if (route === '/r/seoul-dobong/places-cafes/') page('/', html, route);
     page('/q/' + deck.leaf.questionSlug + '/', renderQuestionPage({ origin, qData }));
-    if (!deck.fromCache) await new Promise(done => setTimeout(done, 400));
+    if (routes.size % 20 === 0) console.log(routes.size, "pages generated");
   }
 }
 for (const [src, dest] of [['public/euljiro','euljiro'],['demo','demo']]) {
