@@ -2,7 +2,9 @@
 
 내 동네에 가게를 열면 4주 안에 옆집을 이길 수 있을까요? 개업을 준비하는 사장님이 동네와 업종을 고르고, AI 답변이 어떤 출처를 참고했는지 살펴보는 픽셀 경영 게임입니다.
 
-**시작하기** — Node.js 20 이상에서 `npm start`를 실행하고 http://127.0.0.1:3000 을 엽니다. 별도 패키지 설치가 필요 없습니다. API 키가 없으면 연습용 예시로 플레이합니다.
+[바로 플레이](https://ahkwl.github.io/GenRank_-/) · [1분 시연 영상](https://ahkwl.github.io/GenRank_-/demo/) · [AI 답변 살펴보기](https://ahkwl.github.io/GenRank_-/q/places-cafes--seoul-dobong/)
+
+**로컬에서 시작하기** — Node.js 20 이상에서 `npm start`를 실행하고 http://127.0.0.1:3000 을 엽니다. 별도 패키지 설치가 필요 없습니다. API 키가 없으면 연습용 예시로 플레이합니다.
 
 ## 4주 플레이
 
@@ -21,7 +23,19 @@
 - `public/euljiro/app.js`에서 점수 미리보기와 집행에 같은 계산을 적용합니다. 자세한 규칙은 각 지역 인용 장부에서 확인할 수 있습니다.
 - `npm test`는 API 키와 캐시 없이 가상 응답으로 동작합니다. 로컬 캐시가 있는 경우 `CHECK_MARKETS=1 npm test`로 저장된 상권도 검증할 수 있습니다.
 
-## 개별 URL 구조 (완전 SSR + SEO 색인)
+## 공개판과 자동 배포
+
+공개판은 [도봉구 카페](https://ahkwl.github.io/GenRank_-/r/seoul-dobong/places-cafes/)에서 시작합니다. [강남구 카페](https://ahkwl.github.io/GenRank_-/r/seoul-gangnam/places-cafes/)와 인용 장부를 비교하거나 [해운대구 미용실](https://ahkwl.github.io/GenRank_-/r/busan-haeundae/services-beauty-hair/)로 바꿔 보세요. 지역별로 측정된 카페와 미용실을 제공합니다. 전국 브랜드와 개별 가게 분석은 GenRank.com 원본으로 연결합니다. 전체 업종 검색과 추가 분석 경로는 로컬 서버에서 사용할 수 있습니다.
+
+[배포 작업](https://github.com/ahkwl/GenRank_-/actions/workflows/pages.yml)은 월·수요일 오후 1시 23분(한국 시간)에 예약되며, 수동 실행과 main 코드 변경 때도 동작합니다. 빌드 과정은 다음과 같습니다.
+
+1. Node.js 24로 테스트합니다. GitHub Actions 비밀값 `GENRANK_API_KEY`는 페이지 생성 단계에서만 읽습니다.
+2. `npm run pages`로 측정 주와 지역 목록을 조회한 뒤 상권별 응답을 게임과 AI 답변 페이지에 재사용합니다. API 호출 간격은 2.1초로 설정했습니다.
+3. 출처 표시, 내부 링크, 필수 상권, 응답을 검사합니다. 통과하면 HTML, 공유 이미지, 사이트맵, 게임 자산과 영상을 담은 `_site/`만 배포합니다. 빌드 실패 시 마지막 성공본을 유지합니다.
+
+로컬에서 정적 생성을 시험하려면 `.env`에 키를 설정하고 `_site/`가 없는 작업 폴더에서 `PREVIEW=1 npm run pages`를 실행하세요. 이 모드는 대표 지역 3곳만 조회합니다. 배포 경로는 `/GenRank_-/`입니다. 다른 계정으로 복제할 때는 `scripts/pages.mjs`의 공개 주소와 `demo/index.html`의 공유 이미지 주소를 변경하세요.
+
+## 로컬 서버 URL 구조
 
 모든 주요 페이지는 서버사이드 렌더링(SSR)으로 첫 HTML 응답에 실제 데이터·표·출처 링크·`<title>`·`<meta name="description">`·동적 PNG `og:image`를 담아 출력합니다.
 
@@ -39,7 +53,7 @@
 
 ## 사용한 GenRank.com API v2 경로
 
-모든 GenRank API 호출은 Node.js 서버(`lib/genrank-client.mjs`)에서만 실행되며 API 키는 클라이언트나 저장소에 절대 노출되지 않습니다.
+모든 GenRank API 호출은 Node.js 빌드 또는 로컬 서버(`lib/genrank-client.mjs`)에서만 실행되며 API 키는 클라이언트나 저장소에 절대 노출되지 않습니다.
 
 - `GET /api/v2/runs?language=ko` — 최신 완료 측정 주차 확인 및 새 주차 발행 시 캐시 자동 갱신
 - `GET /api/v2/regions?language=ko` — 전국 75개+ 지역 및 지역별 실측 자영업 업종(`places-cafes`, `services-beauty-hair`, `services-health-dental`, `services-events-florists`, `services-fitness-gyms` 등) 조회
@@ -55,7 +69,7 @@
 - `GET /api/v2/questions/{slug}/results?language=ko` — 개별 질문 AI 답변·추천·출처 조회
 
 ### 캐싱 및 장애 대응
-- 메모리 + 디스크(`.cache/genrank-cache.json`) 캐시와 `ETag` / `If-None-Match` (`304`)로 API 한도를 절약하며, 30분마다 `/runs`를 점검해 새 주차가 나오면 캐시를 자동 갱신합니다.
+- 메모리 + 디스크(`.cache/genrank-cache.json`) 캐시와 `ETag` / `If-None-Match` (`304`)로 API 한도를 절약하며, 로컬 서버에서 요청 시 15분 간격으로 `/runs`를 점검해 새 주차가 나오면 캐시를 자동 갱신합니다.
 - `429`(한도 초과), `5xx`, 타임아웃 시 캐시 폴백 및 화면 오류 안내를 제공합니다.
 
 ---
@@ -84,6 +98,6 @@ node server.mjs
 
 - **데이터 출처**: 모든 지역 상권·순위·AI 추천·인용 출처 데이터의 원본은 [GenRank.com](https://www.genrank.com/ko-kr/r)이며, 모든 화면에 측정 주와 GenRank.com 원본 링크를 연결했습니다.
 - **픽셀 아트 스프라이트**: `pxl` DSL(`geo-tycoon/art/euljiro_desk.px.js`)로 코르크보드, 결재 도장, 인주, 빨간 전화기, 탁상 달력, 캐릭터 초상화를 직접 제작했습니다.
-- **글꼴** — 메뉴와 본문은 나눔스퀘어 네오 Regular·Bold(NAVER, [SIL OFL 1.1](public/euljiro/fonts/OFL.txt)), 가게 간판은 둥근모꼴(`DungGeunMo.ttf`)을 사용합니다.
+- **글꼴** — 메뉴와 본문은 나눔스퀘어 네오 Regular·Bold(NAVER, [SIL OFL 1.1](public/euljiro/fonts/OFL.txt)), 가게 간판은 [둥근모꼴](https://cactus.tistory.com/193)(`DungGeunMo.ttf`)을 사용합니다.
 - **화면과 소리** — 프로그래머 타이쿤의 색상 체계를 참고했습니다. 픽셀 거리는 Canvas로 그리고 사무실 효과음은 Web Audio로 합성합니다.
 - **AI 도구 활용 내역**: Antigravity와 Codex를 코드 구조화, 픽셀 상점, 게임 규칙, SSR 화면, 자동 테스트, 브라우저 검증에 활용했습니다.
