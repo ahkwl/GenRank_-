@@ -7,13 +7,13 @@
  */
 
 const PALETTE = {
-  skyDay: ['#d9e7ee', '#e9eff0', '#f6efe0'],
+  skyDay: ['#77c7f3', '#a0dcff', '#d6f0ff'],
   skyWarm: ['#e8d4b7', '#f3dfc0', '#f9ecd4'],
   skyGold: ['#f1c97b', '#f8de9d', '#fbf0cf'],
   skyNight: ['#3a4861', '#54647c', '#7c8694'],
-  sidewalk: '#d9cdb8',
+  sidewalk: '#e2d7c7',
   curb: '#b6a58a',
-  road: '#5c5854',
+  road: '#475a70',
   roadLine: '#e8d8a8',
   walnut: '#4c2d19',
   walnutMid: '#724628',
@@ -99,6 +99,43 @@ function drawPlant(ctx, x, y) {
   drawPixelRect(ctx, x, y + 1, 6, 2, PALETTE.forestLight);
 }
 
+// 뒤쪽 건물은 대비를 낮춰 가게 간판과 손님이 앞에 보이도록 한다.
+function drawSkyline(ctx, ground, warm) {
+  const paint = (x,y,w,h,c) => drawPixelRect(ctx,x,y,w,h,c);
+  for (let i=0; i<16; i++) {
+    const x = i*21-5, y = 14 + (i*11+7)%21;
+    const face = warm ? '#d6a28c' : '#92bcd7';
+    const side = warm ? '#bd897b' : '#7baacb';
+    paint(x,y,20,ground-y,face);
+    paint(x+15,y,5,ground-y,side);
+    paint(x+3,y-3,7,3,face);
+    if (i%3 === 0) paint(x+5,y-8,1,6,side);
+    for (let j=y+3; j<58; j+=6) {
+      for (let n=0;n<3;n++) paint(x+2+n*4,j,2,3,warm?'#f3d3aa':'#c4e4f4');
+    }
+  }
+  for (let i=0;i<14;i++) {
+    const x = i*25-10, y=27+(i*7)%12;
+    paint(x,y,24,ground-y,warm?'#bd7967':'#6599b9');
+    paint(x+1,y+1,21,ground-y,warm?'#eca682':'#accee2');
+    for (let j=0;j<4;j++) paint(x+3+j*5,y+4,3,5,warm?'#ffdf93':'#5682a0');
+  }
+}
+
+function drawTree(ctx,x,y) {
+  const r = (dx,dy,w,h,c) => drawPixelRect(ctx,x+dx,y+dy,w,h,c);
+  r(-7,0,18,2,PALETTE.shadow);
+  r(-2,-22,4,22,'#684735');
+  r(-1,-19,1,18,'#b78357');
+  for (const [dx,dy] of [[-9,-24],[0,-27],[7,-23],[-3,-33],[4,-31]]) {
+    r(dx-4,dy-6,10,13,'#20624f');
+    r(dx-7,dy-3,16,8,'#20624f');
+    r(dx-6,dy-4,13,7,'#399761');
+    r(dx-3,dy-7,8,6,'#60b96a');
+    r(dx-4,dy-5,4,3,'#a6d96b');
+  }
+}
+
 function drawNeighborShop(ctx, x, y, w, h, wallColor, roofColor, label, alertFlash = 0) {
   // 외벽
   drawPixelRect(ctx, x, y, w, h, wallColor);
@@ -113,12 +150,22 @@ function drawNeighborShop(ctx, x, y, w, h, wallColor, roofColor, label, alertFla
   drawPixelRect(ctx, x + w - 15, y + 22, 10, h - 22, '#69442b');
   drawPixelRect(ctx, x + w - 8, y + 31, 2, 2, PALETTE.gold);
 
+  // 쇼윈도의 진열대와 차양
+  const accent = x < 100 ? '#278479' : '#5b65a5';
+  for (let i=0;i<8;i++) drawPixelRect(ctx,x+5+i*8,y+17,8,5,i%2 ? '#fff6d4' : accent);
+  for (let j=0;j<3;j++) {
+    drawPixelRect(ctx,x+10+j*15,y+28,8,5,'#f4e7bd');
+    drawPixelRect(ctx,x+13+j*15,y+27,3,1,'#db956d');
+    drawPixelRect(ctx,x+20+j*15,y+22,2,13,roofColor);
+  }
+  drawPixelRect(ctx,x+5,y+35,w-23,2,roofColor);
+  drawPixelRect(ctx,x+w-14,y+24,7,9,'#b5def2');
   if (label) {
     ctx.fillStyle = alertFlash > 0 ? '#fff9ea' : '#3a2214';
-    ctx.font = 'bold 7px monospace';
+    ctx.font = '7px DungGeunMo, monospace';
     ctx.textAlign = 'center';
     const short = label.length > 7 ? label.slice(0, 6) + '…' : label;
-    ctx.fillText(short, x + w / 2, y + 13);
+    ctx.fillText(short, x + w / 2, y + 13, w-13);
   }
 }
 
@@ -162,7 +209,14 @@ export function drawStorefrontScene(ctx, width, height, state) {
 
   // 2) 보도 & 도로
   const groundY = height - 26;
+  drawSkyline(ctx, groundY, week >= 3 || stage >= 4);
   drawPixelRect(ctx, 0, groundY, width, 15, PALETTE.sidewalk);
+  for (let i=0; i<width; i+=16) {
+    drawPixelRect(ctx,i,groundY,1,7,'#c5b9ae');
+    drawPixelRect(ctx,i+8,groundY+7,1,7,'#c5b9ae');
+  }
+  drawPixelRect(ctx,0,groundY+7,width,1,'#c5b9ae');
+  drawPixelRect(ctx,0,groundY,width,3,PALETTE.shadow);
   drawPixelRect(ctx, 0, groundY + 14, width, 3, PALETTE.curb);
   drawPixelRect(ctx, 0, groundY + 17, width, height - (groundY + 17), PALETTE.road);
   for (let rx = 8; rx < width; rx += 26) {
@@ -170,8 +224,13 @@ export function drawStorefrontScene(ctx, width, height, state) {
   }
 
   // 3) 좌우 실제 경쟁 가게
-  drawNeighborShop(ctx, 6, groundY - 46, 74, 46, '#c7b8a3', '#8c7a66', rivalLeft, rivalFlash);
-  drawNeighborShop(ctx, width - 80, groundY - 42, 74, 42, '#bfb3a4', '#7e7060', rivalRight, 0);
+  drawNeighborShop(ctx, 6, groundY - 46, 74, 46, '#f4cc91', '#915e43', rivalLeft, rivalFlash);
+  drawNeighborShop(ctx, width - 80, groundY - 42, 74, 42, '#f1b6a4', '#805060', rivalRight, 0);
+
+  drawTree(ctx,85,groundY+3);
+  drawTree(ctx,width-85,groundY+2);
+  drawPlant(ctx, 8, groundY - 8);
+  drawPlant(ctx, width - 26, groundY - 7);
 
   // 4) 중앙 내 가게 (성장 1~4단계)
   const sx = Math.floor((width - 128) / 2);
@@ -199,7 +258,7 @@ export function drawStorefrontScene(ctx, width, height, state) {
   drawPixelRect(ctx, sx + sw - 3, f1Y, 3, 48, '#cbb694');
 
   // 간판 (1위 또는 4단계면 금색 테두리 + 반짝임, 도장 찍으면 flashTimer로 발광)
-  const isGold = stage >= 4 || rank === 1;
+  const isGold = stage >= 4;
   const isLit = stage >= 2 || flashTimer > 0;
   const signBorder = isGold ? PALETTE.gold : PALETTE.walnut;
   const signBg = flashTimer > 0 ? '#fff2aa' : isGold ? '#3a2214' : isLit ? '#fff9ea' : '#d8ccb7';
@@ -220,7 +279,7 @@ export function drawStorefrontScene(ctx, width, height, state) {
   // 간판 아이콘 & 상호명
   drawLeafIcon(ctx, detectLeafIcon(leafName), sx + 16, f1Y + 11, isGold ? PALETTE.goldBright : PALETTE.walnut);
   ctx.fillStyle = signText;
-  ctx.font = 'bold 9px monospace';
+  ctx.font = '10px DungGeunMo, monospace';
   ctx.textAlign = 'center';
   const cleanName = shopName.length > 10 ? shopName.slice(0, 9) + '…' : shopName;
   ctx.fillText(cleanName, sx + sw / 2 + 5, f1Y + 14);
@@ -238,6 +297,13 @@ export function drawStorefrontScene(ctx, width, height, state) {
   const winLit = stage >= 2 || flashTimer > 0;
   drawPixelRect(ctx, sx + 10, f1Y + 29, 64, 15, PALETTE.walnut);
   drawPixelRect(ctx, sx + 12, f1Y + 31, 60, 11, winLit ? '#ffe6a3' : PALETTE.glass);
+  for (let j=0;j<3;j++) {
+    drawPixelRect(ctx,sx+24+j*17,f1Y+31,2,11,'#745448');
+    drawPixelRect(ctx,sx+15+j*17,f1Y+31,5,1,'#f9ffff');
+    drawPixelRect(ctx,sx+13+j*17,f1Y+32,5,1,'#e7f5fc');
+  }
+  drawPixelRect(ctx,sx+8,f1Y+44,68,2,'#a76b4e');
+  drawPixelRect(ctx,sx+6,f1Y+46,71,2,'#dba47d');
   // 창문 안 실루엣 (테이블/직원)
   if (stage >= 2) {
     drawPixelRect(ctx, sx + 18, f1Y + 37, 14, 5, '#8c5a37');
@@ -266,9 +332,9 @@ export function drawStorefrontScene(ctx, width, height, state) {
     drawPixelRect(ctx, sx + sw / 2 - 22, starY, 44, 10, PALETTE.walnut);
     drawPixelRect(ctx, sx + sw / 2 - 21, starY + 1, 42, 8, PALETTE.gold);
     ctx.fillStyle = '#3a2214';
-    ctx.font = 'bold 7px monospace';
+    ctx.font = '7px DungGeunMo, monospace';
     ctx.textAlign = 'center';
-    ctx.fillText('★ 1위 가게 ★', sx + sw / 2, starY + 7);
+    ctx.fillText(rank === 1 ? '★ 1위 가게 ★' : '★ 인기 가게 ★', sx + sw / 2, starY + 7);
   }
 
   // 방어 방패 반짝임
@@ -301,6 +367,11 @@ export function drawStorefrontScene(ctx, width, height, state) {
     drawCustomer(ctx, cx, groundY - 3 + (i % 2) * 2, shirt, hair, bob, i < 4 ? 1 : -1);
   }
 
+  if (stage > 0) {
+    const pos = Math.floor(tick / 4) % (width + 20) - 10;
+    drawCustomer(ctx,pos,groundY+1,'#4273a9','#493440',Math.floor(tick/10)%2);
+    drawCustomer(ctx,width-pos,groundY,'#df9050','#312838',Math.floor(tick/9)%2,-1);
+  }
   // 6) 점수/이벤트 팝업
   for (const p of popups) {
     ctx.fillStyle = p.color || '#b83728';
@@ -344,15 +415,15 @@ export class ShopStageRenderer {
   }
 
   triggerBoost(text = '+10', isShield = false) {
+    if (this.reducedMotion) return;
     this.state.flashTimer = 28;
     if (isShield) this.state.shieldFlash = 40;
     this.state.popups.push({ text, color: isShield ? '#2d6847' : '#b83728', age: 0, dx: (Math.random() - 0.5) * 26 });
-    if (this.reducedMotion) this.drawOnce();
   }
 
   triggerRivalEvent() {
+    if (this.reducedMotion) return;
     this.state.rivalFlash = 36;
-    if (this.reducedMotion) this.drawOnce();
   }
 
   drawOnce() {
@@ -362,7 +433,13 @@ export class ShopStageRenderer {
 
   startLoop() {
     if (this.rafId) return;
-    const step = () => {
+    let lastFrame = 0;
+    const step = (now) => {
+      if (document.hidden || !this.canvas.isConnected || now - lastFrame < 1000 / 60 - 1) {
+        this.rafId = window.requestAnimationFrame(step);
+        return;
+      }
+      lastFrame = now;
       this.state.tick += 1;
       if (this.state.flashTimer > 0) this.state.flashTimer -= 1;
       if (this.state.rivalFlash > 0) this.state.rivalFlash -= 1;
@@ -389,20 +466,20 @@ export function renderShareCardCanvas(canvas, info) {
   const H = canvas.height;
   ctx.imageSmoothingEnabled = false;
 
-  // 외곽 월넛 테두리 & 종이 바탕
-  drawPixelRect(ctx, 0, 0, W, H, PALETTE.walnut);
-  drawPixelRect(ctx, 10, 10, W - 20, H - 20, PALETTE.paper);
-  drawPixelRect(ctx, 18, 18, W - 36, H - 36, PALETTE.walnutMid);
-  drawPixelRect(ctx, 21, 21, W - 42, H - 42, PALETTE.cream);
+  // 결산 카드 테두리와 바탕
+  drawPixelRect(ctx, 0, 0, W, H, '#173553');
+  drawPixelRect(ctx, 10, 10, W - 20, H - 20, '#c5e9ff');
+  drawPixelRect(ctx, 18, 18, W - 36, H - 36, '#419ce4');
+  drawPixelRect(ctx, 21, 21, W - 42, H - 42, '#ffffff');
 
   // 상단 헤더 바
-  drawPixelRect(ctx, 21, 21, W - 42, 66, PALETTE.walnut);
-  ctx.fillStyle = PALETTE.goldBright;
-  ctx.font = 'bold 28px "DungGeunMo", monospace';
+  drawPixelRect(ctx, 21, 21, W - 42, 66, '#173553');
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 28px "SquareNeo", monospace';
   ctx.textAlign = 'center';
   ctx.fillText('우리 동네 AI 1등 가게', W / 2, 56);
-  ctx.fillStyle = '#e7d7b8';
-  ctx.font = '15px "DungGeunMo", monospace';
+  ctx.fillStyle = '#b9e3ff';
+  ctx.font = '15px "SquareNeo", monospace';
   ctx.fillText(`${info.editionWeek || ''} 주차 기준 · 4주 가상 경영 결산 카드`, W / 2, 78);
 
   // 중앙 픽셀 상점 장면 (오프스크린 320x112 -> 512x180 정수 근사 확대)
@@ -419,43 +496,43 @@ export function renderShareCardCanvas(canvas, info) {
     rank: info.finalRank ?? 1,
     tick: 12,
   });
-  drawPixelRect(ctx, 40, 98, W - 80, 186, PALETTE.walnut);
+  drawPixelRect(ctx, 40, 98, W - 80, 186, '#173553');
   ctx.drawImage(off, 44, 102, W - 88, 178);
 
   // 상호명 & 상권
-  ctx.fillStyle = PALETTE.walnut;
-  ctx.font = 'bold 30px "DungGeunMo", monospace';
+  ctx.fillStyle = '#173553';
+  ctx.font = 'bold 30px "SquareNeo", monospace';
   ctx.textAlign = 'center';
-  ctx.fillText(info.shopName || '내 가게', W / 2, 322);
+  ctx.fillText(info.shopName || '내 가게', W / 2, 322, W-96);
 
-  ctx.fillStyle = '#5c4636';
-  ctx.font = '18px "DungGeunMo", monospace';
-  ctx.fillText(`${info.categoryName || ''} · ${info.archetypeBadge || '동네 상권'}`, W / 2, 350);
+  ctx.fillStyle = '#45617a';
+  ctx.font = '18px "SquareNeo", monospace';
+  ctx.fillText(`${info.categoryName || ''} · ${info.archetypeBadge || '동네 상권'}`, W / 2, 350, W-96);
 
   // 순위 & 등급 박스
-  drawPixelRect(ctx, 44, 368, W - 88, 108, '#efe3c8');
-  drawPixelRect(ctx, 44, 368, W - 88, 3, PALETTE.walnutMid);
-  drawPixelRect(ctx, 44, 473, W - 88, 3, PALETTE.walnutMid);
+  drawPixelRect(ctx, 44, 368, W - 88, 108, '#e4f2ff');
+  drawPixelRect(ctx, 44, 368, W - 88, 3, '#419ce4');
+  drawPixelRect(ctx, 44, 473, W - 88, 3, '#419ce4');
 
-  ctx.fillStyle = '#3a2214';
-  ctx.font = 'bold 28px "DungGeunMo", monospace';
+  ctx.fillStyle = '#173553';
+  ctx.font = 'bold 28px "SquareNeo", monospace';
   ctx.fillText(`${info.startRank}위  →  ${info.finalRank}위 (${info.finalScore}점)`, W / 2, 412);
 
   // 등급 & 사장님 유형 칭호
   const gradeColor = info.grade === 'S' ? '#b83728' : info.grade === 'A' ? '#2d6847' : '#724628';
   ctx.fillStyle = gradeColor;
-  ctx.font = 'bold 24px "DungGeunMo", monospace';
-  ctx.fillText(`${info.grade}등급 · ${info.ownerTitle || '동네 개업 사장님'}`, W / 2, 452);
+  ctx.font = 'bold 24px "SquareNeo", monospace';
+  ctx.fillText(`${info.grade === '폐업 위기' ? info.grade : info.grade+'등급'} · ${info.ownerTitle || '동네 개업 사장님'}`, W / 2, 452);
 
   // 실제 데이터 발견 요약 (2줄 자동 줄바꿈)
-  drawPixelRect(ctx, 44, 490, W - 88, 80, '#eaf4ec');
-  drawPixelRect(ctx, 44, 490, 5, 80, PALETTE.forest);
-  ctx.fillStyle = PALETTE.forest;
-  ctx.font = 'bold 15px "DungGeunMo", monospace';
+  drawPixelRect(ctx, 44, 490, W - 88, 80, '#f0f6fc');
+  drawPixelRect(ctx, 44, 490, 5, 80, '#176bc4');
+  ctx.fillStyle = '#176bc4';
+  ctx.font = 'bold 15px "SquareNeo", monospace';
   ctx.textAlign = 'left';
   ctx.fillText(info.sample ? '연습용 예시 · 인용 단서' : '실제 AI 데이터 발견 (GenRank.com)', 60, 513);
-  ctx.fillStyle = '#241a12';
-  ctx.font = '15px "DungGeunMo", sans-serif';
+  ctx.fillStyle = '#173553';
+  ctx.font = '15px "SquareNeo", sans-serif';
   const finding = String(info.topFinding || '실제 동네 경쟁 가게와 AI 인용 출처로 시뮬레이션했습니다.');
   const maxW = W - 122;
   const words = finding.split(' ');
@@ -470,16 +547,16 @@ export function renderShareCardCanvas(canvas, info) {
     }
   }
   ctx.fillText(line1, 60, 538);
-  if (line2) ctx.fillText(line2, 60, 559);
+  if (line2) ctx.fillText(line2, 60, 559, maxW);
 
   // 하단 도전 문구 & 출처
   ctx.textAlign = 'center';
-  ctx.fillStyle = PALETTE.walnut;
-  ctx.font = 'bold 19px "DungGeunMo", monospace';
+  ctx.fillStyle = '#173553';
+  ctx.font = 'bold 19px "SquareNeo", monospace';
   ctx.fillText('같은 동네 데이터로 1위 도전해 보기', W / 2, 606);
 
-  ctx.fillStyle = '#6c5a49';
-  ctx.font = '14px "DungGeunMo", monospace';
+  ctx.fillStyle = '#45617a';
+  ctx.font = '14px "SquareNeo", monospace';
   ctx.fillText(info.sample ? '연습용 예시 · 가상 경영 게임 결과' : '가상 경영 게임 결과 · 출처 GenRank.com', W / 2, 634);
 
   return canvas;

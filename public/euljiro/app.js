@@ -272,7 +272,7 @@ export function buildChannelDefs(isRegional) {
     return {
       blog: {
         id: 'blog',
-        tabLabel: '1.블로그',
+        tabLabel: '블로그',
         title: '블로그 방문 후기',
         cost: 300,
         primarySurface: 'naver_ai',
@@ -285,7 +285,7 @@ export function buildChannelDefs(isRegional) {
       },
       official: {
         id: 'official',
-        tabLabel: '2.플레이스',
+        tabLabel: '플레이스',
         title: '지도·플레이스 정보 정비',
         cost: 350,
         primarySurface: 'naver_ai',
@@ -298,7 +298,7 @@ export function buildChannelDefs(isRegional) {
       },
       youtube: {
         id: 'youtube',
-        tabLabel: '3.유튜브·앱',
+        tabLabel: '영상·앱',
         title: '숏폼·리뷰앱 등록',
         cost: 400,
         primarySurface: 'chatgpt',
@@ -311,7 +311,7 @@ export function buildChannelDefs(isRegional) {
       },
       community: {
         id: 'community',
-        tabLabel: '4.동네입소문',
+        tabLabel: '입소문',
         title: '동네 커뮤니티 후기',
         cost: 250,
         primarySurface: 'claude',
@@ -328,7 +328,7 @@ export function buildChannelDefs(isRegional) {
   return {
     blog: {
       id: 'blog',
-      tabLabel: '1.블로그',
+      tabLabel: '블로그',
       title: '네이버 블로그 체험단·리뷰 배포',
       cost: 300,
       primarySurface: 'naver_ai',
@@ -393,8 +393,8 @@ function buildTutorialSteps(isRegional) {
     return [
       {
         badge: '초보 사장님 안내 1/4 · 홍보안 고르기',
-        text: '개업 축하하네! 옆집 장사 선배야. 홍보로 게임 점수를 올려서 4주 안에 우리 동네 1등 가게를 만들면 성공이지. 먼저 아래 [1.블로그] 탭을 눌러 홍보안을 살펴보게.',
-        goal: '목표 1: 아래 [1.블로그] 탭 누르기',
+        text: '개업 축하하네! 옆집 장사 선배야. 홍보로 게임 점수를 올려서 4주 안에 우리 동네 1등 가게를 만들면 성공이지. 먼저 아래 [블로그] 탭을 눌러 홍보안을 살펴보게.',
+        goal: '목표 1: 아래 [블로그] 탭 누르기',
         targetSelector: '.prop-tab[data-channel="blog"]',
         activePanels: ['folder-panel'],
       },
@@ -424,8 +424,8 @@ function buildTutorialSteps(isRegional) {
   return [
     {
       badge: '신입 OJT 1/4 · 기획안 서류철 확인',
-      text: '위 코르크보드의 4개 AI 점수를 끌어올려 4주 안에 1위를 만들면 성공이야. 먼저 아래 마닐라 서류철에서 [1.블로그] 탭을 눌러 살펴보게.',
-      goal: '목표 1: 아래 [1.블로그] 탭 누르기',
+      text: '위 코르크보드의 4개 AI 점수를 끌어올려 4주 안에 1위를 만들면 성공이야. 먼저 아래 마닐라 서류철에서 [블로그] 탭을 눌러 살펴보게.',
+      goal: '목표 1: 아래 [블로그] 탭 누르기',
       targetSelector: '.prop-tab[data-channel="blog"]',
       activePanels: ['folder-panel'],
     },
@@ -468,6 +468,11 @@ export class EuljiroTycoon {
     this.tutorialStep = 0;
 
     this.el = {
+      shopName: document.getElementById('shop-name'),
+      shopRank: document.getElementById('shop-rank'),
+      gap: document.getElementById('gap-label'),
+      weekTrack: document.querySelectorAll('#week-track i'),
+      preview: document.getElementById('action-preview'),
       hudClient: document.getElementById('hud-client-label'),
       hudWeek: document.getElementById('hud-week'),
       hudAp: document.getElementById('hud-ap'),
@@ -549,6 +554,8 @@ export class EuljiroTycoon {
       endFindingsBox: document.getElementById('end-findings-box'),
       endFindings: document.getElementById('end-findings'),
       endChecklist: document.getElementById('end-checklist'),
+      history: document.getElementById('action-history'),
+      salesLog: document.getElementById('sales-log'),
       endReport: document.getElementById('end-report'),
       shareCardCanvas: document.getElementById('share-card-canvas'),
       btnEndCardDl: document.getElementById('btn-end-card-dl'),
@@ -564,6 +571,9 @@ export class EuljiroTycoon {
         })
       : null;
 
+    if (this.shopRenderer) {
+      document.fonts.load('10px DungGeunMo').then(() => this.shopRenderer.drawOnce()).catch(() => this.shopRenderer.drawOnce());
+    }
     this.bindEvents();
     this.startMatch(this.initialClientId);
 
@@ -677,13 +687,17 @@ export class EuljiroTycoon {
     this.renderAll();
 
     const updatedClient = this.getClient();
+    if (this.isRegional && updatedClient.rank !== 1) {
+      this.setTicker(`이번 주엔 두 번 행동할 수 있어요. ${this.deck.insights.archetype.comboLabel} 조합으로 보너스를 받아 보세요!`);
+      return;
+    }
     if (updatedClient.rank === 1) {
       const second = this.state.entities[1];
       this.setTicker(
         `[1위 수성전] ${updatedClient.name} 현재 1위 — 2위 ${second?.name || '경쟁 가게'}의 추격을 막아 4주 내내 1위를 지켜내세요.`
       );
     } else {
-      const prefix = this.isRegional ? '[개업 시작]' : '[계약 시작]';
+      const prefix = '[계약 시작]';
       this.setTicker(
         `${prefix} ${updatedClient.name} 현재 ${updatedClient.rank}위 — 4주 안에 ${this.deck.category.name} 1위 ${this.state.entities[0]?.name || ''}를 넘어보세요.`
       );
@@ -701,9 +715,63 @@ export class EuljiroTycoon {
     });
   }
 
+  async allowRestart(guide = false) {
+    if (this.state.finished || (this.state.week === 1 && this.state.ap === this.state.maxAp)) return true;
+    const dialog = document.getElementById('match-dialog');
+    dialog.querySelector('h2').textContent = guide ? '게임 방법' : '새로 시작할까요?';
+    dialog.querySelector('p').textContent = guide
+      ? '매주 두 번 홍보하거나 협찬 전화를 걸 수 있어요. 표시된 두 채널을 한 번씩 쓰면 콤보 보너스를 받습니다. 플레이스로 추격을 막고 단골 신뢰를 지키세요. 실습을 시작하면 현재 기록이 사라집니다.'
+      : '현재 가게의 영업 기록이 사라지고 1주차부터 다시 시작합니다.';
+    dialog.querySelector('[value="ok"]').textContent = guide ? '1주차부터 실습' : '새로 시작';
+    dialog.returnValue = 'cancel';
+    dialog.showModal();
+    return new Promise(resolve => dialog.addEventListener('close', () => resolve(dialog.returnValue === 'ok'), {once:true}));
+  }
+
   bindEvents() {
+    document.addEventListener('keydown', ev => {
+      const modal = document.querySelector('.modal-backdrop:not(.hidden)');
+      if (!modal || document.querySelector('dialog[open]')) return;
+      if (ev.key === 'Escape' && modal !== this.el.endModal) {
+        if (modal === this.el.tutModal) this.stopTutorial();
+        this.closeModal(modal);
+      }
+      if (ev.key !== 'Tab') return;
+      const targets = [...modal.querySelectorAll('a[href],button:enabled,input:enabled')].filter(el => el.getClientRects().length);
+      const first = targets[0], last = targets.at(-1);
+      if ((ev.shiftKey && document.activeElement === first) || (!ev.shiftKey && document.activeElement === last)) {
+        ev.preventDefault();
+        (ev.shiftKey ? last : first)?.focus();
+      }
+    });
+    const sections = [...document.querySelectorAll('.top-nav a[href^="#"]')];
+    if (sections.length) {
+      const updateSection = () => {
+        const section = sections.filter(link => document.querySelector(link.hash).getBoundingClientRect().top <= 100).at(-1) || sections[0];
+        for (const link of sections) {
+          link.classList.toggle('current', section === link);
+          if (section === link) link.setAttribute('aria-current','location');
+          else link.removeAttribute('aria-current');
+        }
+      };
+      window.addEventListener('scroll', updateSection, {passive:true});
+      updateSection();
+    }
+    const changeShop = document.getElementById('change-shop');
+    function toggleSetup(open) {
+      if (!changeShop) return;
+      changeShop.setAttribute('aria-expanded', String(open));
+      changeShop.textContent = open ? '접기 ▴' : '가게 변경 ▾';
+      document.getElementById('quick-settings').classList.toggle('expanded', open);
+    }
+    changeShop?.addEventListener('click', () => toggleSetup(changeShop.getAttribute('aria-expanded') !== 'true'));
     // 빠른 동네·업종 드롭다운 전환 -> 해당 개별 SSR 페이지(/r/:region/:leaf)로 이동
-    const navigateQuick = () => {
+    const navigateQuick = async () => {
+      if (!await this.allowRestart()) {
+        this.el.quickRegionSelect.value = this.deck.region.slug;
+        this.el.quickLeafSelect.value = this.deck.leaf.key;
+        return;
+      }
       const reg = this.el.quickRegionSelect?.value;
       const leaf = this.el.quickLeafSelect?.value;
       if (!reg) return;
@@ -715,8 +783,9 @@ export class EuljiroTycoon {
     this.el.quickLeafSelect?.addEventListener('change', navigateQuick);
 
     // 내 가게 상호명 즉시 개업 폼
-    this.el.myShopForm?.addEventListener('submit', (ev) => {
+    this.el.myShopForm?.addEventListener('submit', async (ev) => {
       ev.preventDefault();
+      if (!await this.allowRestart()) return;
       const raw = (this.el.myShopInput?.value || '').trim();
       const myShop = (this.deck.entities || []).find((e) => e.id === '__my_shop__');
       if (!myShop) return;
@@ -728,6 +797,7 @@ export class EuljiroTycoon {
         myBtn.textContent = `${myShop.name} (내 신규 가게)`;
       }
       sfx.stamp();
+      toggleSetup(false);
       this.startMatch('__my_shop__');
       document.getElementById('tycoon-desk')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
@@ -747,7 +817,8 @@ export class EuljiroTycoon {
     this.el.ccModal?.addEventListener('click', (ev) => {
       if (ev.target === this.el.ccModal) this.closeModal(this.el.ccModal);
     });
-    this.el.btnCcStart?.addEventListener('click', () => {
+    this.el.btnCcStart?.addEventListener('click', async () => {
+      if (!await this.allowRestart()) return;
       if (!this.modalClientId) return;
       sfx.stamp();
       this.startMatch(this.modalClientId);
@@ -757,6 +828,17 @@ export class EuljiroTycoon {
 
     // 서류철 4개 홍보 탭
     document.querySelectorAll('.prop-tab').forEach((tab) => {
+      tab.id = 'channel-' + tab.dataset.channel;
+      tab.setAttribute('aria-controls','selected-offer');
+      tab.addEventListener('keydown', ev => {
+        if (!['ArrowLeft','ArrowRight','Home','End'].includes(ev.key)) return;
+        ev.preventDefault();
+        const tabs = [...tab.parentElement.querySelectorAll('.prop-tab')];
+        const i = ev.key === 'Home' ? 0 : ev.key === 'End' ? tabs.length - 1 :
+          (tabs.indexOf(tab) + (ev.key === 'ArrowLeft' ? -1 : 1) + tabs.length) % tabs.length;
+        tabs[i].focus();
+        tabs[i].click();
+      });
       tab.addEventListener('click', () => {
         sfx.click();
         this.selectedChannel = tab.dataset.channel || 'blog';
@@ -784,12 +866,14 @@ export class EuljiroTycoon {
       this.el.btnSound.textContent = sfx.muted ? '소리 꺼짐' : '소리 켜짐';
       if (!sfx.muted) sfx.click();
     });
-    this.el.btnReset?.addEventListener('click', () => {
+    this.el.btnReset?.addEventListener('click', async () => {
+      if (!await this.allowRestart()) return;
       sfx.click();
       this.startMatch(this.state.clientId);
     });
 
-    this.el.btnLaunchOjt?.addEventListener('click', () => {
+    this.el.btnLaunchOjt?.addEventListener('click', async () => {
+      if (!await this.allowRestart(true)) return;
       sfx.click();
       this.startMatch(this.state.clientId);
       document.getElementById('tycoon-desk')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1000,7 +1084,7 @@ export class EuljiroTycoon {
     this.state.heardClueWeeks[this.state.week] = true;
     this.el.btnIntelCall?.classList.add('is-heard');
     sfx.phone();
-    if (this.el.intelHeadline) this.el.intelHeadline.textContent = `${this.state.week}주차 직원 제보 · ${clue.headline}`;
+    if (this.el.intelHeadline) this.el.intelHeadline.textContent = `${this.state.week}주차 제보 · ${clue.modelName}`;
     if (this.el.intelDialogue) this.el.intelDialogue.textContent =
       this.deck.mode === 'sample' ? `[연습용 예시] ${clue.dialogue}` : clue.dialogue;
     if (this.el.intelTip) {
@@ -1016,7 +1100,7 @@ export class EuljiroTycoon {
       const altCh = this.channels[altId];
       const buttons = [
         {
-          label: `① ${clue.domain} 대응 · ${targetCh.title} 즉시 실행 (+${this.localGain(targetCh.id, { fromClue: true })}점 · ${targetCh.cost}만원)`,
+          label: `${targetCh.title}  ·  +${this.localGain(targetCh.id, { fromClue: true })}점 / ${targetCh.cost}만원`,
           cls: 'btn-paper btn-red',
           disabled: this.state.finished || this.state.ap <= 0 || this.state.budget < targetCh.cost,
           onClick: () => {
@@ -1026,8 +1110,8 @@ export class EuljiroTycoon {
           },
         },
         {
-          label: `② 대안 대응 · ${altCh.title} 실행 (+${this.localGain(altCh.id)}점 · ${altCh.cost}만원${altCh.shield ? ' · 방어' : ''})`,
-          cls: 'btn-paper btn-green',
+          label: `${altCh.title}  ·  +${this.localGain(altCh.id)}점 / ${altCh.cost}만원`,
+          cls: 'btn-paper btn-sheet',
           disabled: this.state.finished || this.state.ap <= 0 || this.state.budget < altCh.cost,
           onClick: () => {
             this.selectedChannel = altCh.id;
@@ -1036,7 +1120,7 @@ export class EuljiroTycoon {
           },
         },
         {
-          label: '③ 단골·지인 협찬 전화로 자금 +250만 · 신뢰 +1 확보 (0원)',
+          label: '협찬 전화  ·  자금 +250만원 / 신뢰 +1',
           cls: 'btn-paper btn-brass',
           disabled: this.state.finished || this.state.ap <= 0,
           onClick: () => {
@@ -1322,23 +1406,20 @@ export class EuljiroTycoon {
     const grade = this.computeGrade(terminated, client);
     const ownerTitle = this.computeOwnerTitle(terminated, client);
     let title = '1등까지 조금 부족 — 홍보 채널 재조정 필요';
-    let summary = '4주 영업을 마쳤지만 동네 선두권에 조금 못 미쳤습니다. 우리 동네에서 AI가 가장 많이 인용하는 출처에 집중해 보세요.';
+    const summary = terminated ? '단골 신뢰를 지키려면 플레이스로 방어하거나 협찬 전화를 이용하세요.' :
+      `${client.name} · ${this.state.startRank}위 → ${client.rank}위 · ${client.score}점 · 남은 자금 ${this.state.budget.toLocaleString()}만원`;
 
     if (terminated) {
       title = '단골 신뢰 0 — 4주 영업 조기 종료';
-      summary = '옆 블록 경쟁 가게의 견제를 막지 못해 단골 신뢰가 바닥났습니다. [2.플레이스] 방어나 [빨간 전화기]로 신뢰를 관리해 보세요.';
       sfx.fail();
     } else if (client.rank === 1) {
       title = `${this.deck.category.name} 게임 1위 달성!`;
-      summary = `${client.name}가 ${this.state.startRank}위에서 당당히 동네 1위에 올랐습니다! 게임 속 4주 영업을 마쳤습니다.`;
       sfx.victory();
     } else if (grade === 'A') {
       title = '동네 인기 가게 등극 — 단골 손님 북적!';
-      summary = `${client.name}가 ${this.state.startRank}위에서 ${client.rank}위까지 도약했습니다. 1위까지 딱 한 걸음 남았습니다.`;
       sfx.victory();
     } else if (grade === 'B') {
       title = '입소문 시작 — 꾸준한 상승세';
-      summary = `${client.name}가 ${this.state.startRank}위에서 ${client.rank}위로 올라섰습니다.`;
       sfx.rankUp();
     } else {
       sfx.fail();
@@ -1431,6 +1512,12 @@ export class EuljiroTycoon {
     this.el.endTitle.textContent = title;
     this.el.endSummary.textContent = summary;
     this.el.endReport.textContent = reportText;
+    this.el.salesLog.open = false;
+    this.el.history.replaceChildren(...this.state.logs.map(line => {
+      const item = document.createElement('li');
+      item.textContent = line;
+      return item;
+    }));
     this.el.btnEndGenrank.href = client.genrankUrl || this.deck.category.genrankUrl;
     this.openModal(this.el.endModal);
   }
@@ -1450,7 +1537,7 @@ export class EuljiroTycoon {
       this.el.tutBadge.textContent = '초보 사장님 안내 완료 · 1주차 실습 끝!';
       this.el.tutText.textContent =
         '이제 가게 장부의 모든 도구를 익혔네! 이대로 4주 안에 우리 동네 1등 가게를 찍거나, 위에서 내가 사는 다른 동네와 업종을 골라 새롭게 창업해 보게.';
-      this.el.tutGoal.textContent = '실습 완료: [1.블로그 확인 -> 홍보 집행 -> 협찬 전화 -> 탁상 달력]';
+      this.el.tutGoal.textContent = '실습 완료: [블로그 확인 -> 홍보 집행 -> 협찬 전화 -> 탁상 달력]';
       this.el.tutStepActions?.classList.add('hidden');
       this.el.tutDoneActions?.classList.remove('hidden');
       this.openModal(this.el.tutModal);
@@ -1516,18 +1603,33 @@ export class EuljiroTycoon {
   renderAll() {
     const client = this.getClient();
 
-    if (this.el.hudClient) {
+    if (!this.isRegional && this.el.hudClient) {
       this.el.hudClient.textContent = `${client.name} · 게임 ${client.rank}위 · ${client.score}점`;
     }
-    if (this.el.hudWeek) this.el.hudWeek.textContent = `${this.state.week}/${this.state.maxWeeks}주차`;
-    if (this.el.hudAp) this.el.hudAp.textContent = `${this.isRegional ? '홍보' : '결재'} ${this.state.ap}/${this.state.maxAp}`;
+    if (!this.isRegional && this.el.hudWeek) this.el.hudWeek.textContent = `${this.state.week}/${this.state.maxWeeks}주차`;
+    if (!this.isRegional && this.el.hudAp) this.el.hudAp.textContent = `${this.isRegional ? '홍보' : '결재'} ${this.state.ap}/${this.state.maxAp}`;
     if (this.el.hudBudget) {
-      this.el.hudBudget.textContent = `${this.isRegional ? '자금' : '예산'} ${this.state.budget.toLocaleString()}만원`;
+      if (!this.isRegional) this.el.hudBudget.textContent = `예산 ${this.state.budget.toLocaleString()}만원`;
       this.el.hudBudget.classList.toggle('is-warn', this.state.budget < 300);
     }
     if (this.el.hudTrust) {
-      this.el.hudTrust.textContent = `${this.isRegional ? '단골 신뢰' : '신뢰'} ${this.state.trust}/${this.state.maxTrust}`;
+      if (!this.isRegional) this.el.hudTrust.textContent = `신뢰 ${this.state.trust}/${this.state.maxTrust}`;
       this.el.hudTrust.classList.toggle('is-warn', this.state.trust <= 1);
+    }
+
+    if (this.isRegional && this.el.shopName) {
+      const {week, ap, trust, budget, entities} = this.state;
+      this.el.shopName.textContent = client.name;
+      this.el.shopRank.textContent = `게임 ${client.rank}위 · ${client.score.toFixed(1)}점`;
+      this.el.hudClient.textContent = this.deck.category.name;
+      this.el.hudWeek.textContent = `${week} / 4주`;
+      this.el.weekTrack.forEach((bar, i) => bar.classList.toggle('filled', i < week));
+      this.el.hudBudget.textContent = `${budget.toLocaleString()}만원`;
+      this.el.hudAp.textContent = `${ap} / 2회`;
+      this.el.hudTrust.textContent = '♥'.repeat(trust) + '♡'.repeat(3 - trust);
+      this.el.hudTrust.setAttribute('aria-label', `${trust} / 3`);
+      const gap = Math.abs(client.score - (entities[client.rank === 1 ? 1 : 0]?.score ?? client.score));
+      this.el.gap.textContent = client.rank === 1 ? `2위와 ${gap.toFixed(1)}점 차이` : `1위까지 ${gap.toFixed(1)}점`;
     }
 
     if (this.el.clientPortraitImg) {
@@ -1645,6 +1747,13 @@ export class EuljiroTycoon {
       const active = tab.dataset.channel === ch.id;
       tab.classList.toggle('is-active', active);
       tab.setAttribute('aria-selected', active ? 'true' : 'false');
+      tab.tabIndex = active ? 0 : -1;
+      if (active) document.getElementById('selected-offer').setAttribute('aria-labelledby', tab.id);
+      if (this.isRegional) {
+        const id = tab.dataset.channel;
+        tab.querySelector('b').textContent = '+' + this.localGain(id) + '점';
+        tab.classList.toggle('can-combo', this.willTriggerCombo(id) || this.willTriggerClueBonus(id));
+      }
     });
 
     if (!this.isRegional && this.el.propTitle) this.el.propTitle.textContent = `[홍보안] ${ch.title}`;
@@ -1661,7 +1770,12 @@ export class EuljiroTycoon {
       const comboReady = this.willTriggerCombo(ch.id);
       const clueReady = this.willTriggerClueBonus(ch.id);
       const observed = this.deck.totalCites ? `인용 ${cite.count}/${this.deck.totalCites}건 (${cite.share}%)` : '인용 없음';
-      this.el.propTitle.textContent = `${ch.title} · +${this.localGain(ch.id)}점`;
+      this.el.propTitle.textContent = ch.title;
+      const remaining = this.state.budget - ch.cost;
+      const score = this.getClient().score;
+      this.el.preview.textContent = !this.state.ap ? '이번 주 행동 완료' :
+        remaining < 0 ? `${-remaining}만원 부족` :
+        `집행 후  ${remaining.toLocaleString()}만원  ·  ${score.toFixed(1)} → ${(score + this.localGain(ch.id)).toFixed(1)}점`;
       this.el.propMeta.textContent = `${this.deck.insights.channelBonus[ch.id] === 5.1 ? '주력 · ' : ''}${observed}${cite.domain ? ' · ' + cite.domain : ''}`;
       this.el.propBody.textContent = !this.state.ap ? '달력을 눌러 이번 주를 마감하세요.' :
         this.state.budget < ch.cost ? '자금 부족 · 전화로 250만원을 확보하세요.' :
@@ -1673,7 +1787,8 @@ export class EuljiroTycoon {
         ].filter(Boolean).join(' · ');
     }
     if (this.el.btnStampText) {
-      this.el.btnStampText.innerHTML = `${this.isRegional ? '홍보 집행' : '결재 도장'}<br />(${ch.cost}만원)`;
+      if (this.isRegional) this.el.btnStampText.textContent = `홍보 집행  ·  ${ch.cost}만원`;
+      else this.el.btnStampText.innerHTML = `결재 도장<br />(${ch.cost}만원)`;
     }
     if (this.el.btnStamp) {
       this.el.btnStamp.disabled = this.state.finished || this.state.ap <= 0 || this.state.budget < ch.cost;
@@ -1694,6 +1809,12 @@ export class EuljiroTycoon {
           : ready
             ? `${this.state.week}주차 마감 -> ${this.state.week + 1}주차`
             : `${this.state.week}주차 영업 마감`;
+      if (this.isRegional) {
+        const label = this.state.week === this.state.maxWeeks ? '최종 결산' : `${this.state.week}주차 마감`;
+        const hint = ready ? (this.state.week === this.state.maxWeeks ? '결과 확인하기' : `${this.state.week + 1}주차로 이동`) : `행동 ${this.state.ap}회 남음`;
+        this.el.btnCalendarText.innerHTML = `<strong>${label}</strong><small>${hint}</small>`;
+        return;
+      }
       const subText = ready ? '이번 주 홍보 완료 · 달력 찢기' : `홍보 ${this.state.ap}회 남음 · 달력 찢기`;
       this.el.btnCalendarText.innerHTML = `<strong>${actionTitle}</strong><small>${subText}</small>`;
     }
@@ -1714,11 +1835,19 @@ export class EuljiroTycoon {
   }
 
   openModal(el) {
-    el?.classList.remove('hidden');
+    if (!el) return;
+    this.lastFocus = document.activeElement;
+    el.classList.remove('hidden');
+    el.querySelector('.modal-sheet').scrollTop = 0;
+    const target = el === this.el.endModal && this.isRegional ? this.el.btnEndCardDl :
+      [...el.querySelectorAll('button:enabled,a[href],input')].find(node => node.getClientRects().length);
+    target?.focus({preventScroll:true});
   }
 
   closeModal(el) {
-    el?.classList.add('hidden');
+    if (!el || el.classList.contains('hidden')) return;
+    el.classList.add('hidden');
+    this.lastFocus?.focus({preventScroll:true});
   }
 }
 

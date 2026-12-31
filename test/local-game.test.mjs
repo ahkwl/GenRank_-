@@ -239,3 +239,15 @@ if (process.env.CHECK_MARKETS === '1') {
   }
   assert.ok(count, '검증할 지역 응답 캐시가 없습니다.');
 }
+
+test('지역 게임 UI의 버튼, 상태, 결산 영역은 한 번씩 렌더링된다', async () => {
+  const deck = await build(fixture(hosts));
+  const html = renderRegionShopPage({origin:'https://example.test', regionsRes:{regions:[deck.region]}, deck});
+  const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map(match => match[1]);
+  assert.equal(ids.length, new Set(ids).size);
+  for (const id of ['change-shop','quick-settings','hud-week','hud-trust','action-preview',
+    'shop-rank','gap-label','btn-intel-call','match-dialog','action-history','btn-end-card-dl']) {
+    assert.ok(ids.includes(id), id);
+  }
+  assert.equal(html.match(/data-channel="/g).length, 4);
+});
