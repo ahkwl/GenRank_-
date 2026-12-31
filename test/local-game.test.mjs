@@ -251,3 +251,18 @@ test('지역 게임 UI의 버튼, 상태, 결산 영역은 한 번씩 렌더링�
   }
   assert.equal(html.match(/data-channel="/g).length, 4);
 });
+
+test('공개 도전 링크의 점수를 검증하고 가게명은 텍스트로 표시한다', async () => {
+  const { parseChallenge, renderChallengeBanner, sameEdition } = await import('../public/euljiro/challenge.js');
+  const params = new URLSearchParams({ challenge_shop: '<img src=x>', challenge_score: '91.56',
+    challenge_week: '2026-12-27', challenge_mode: 'live' });
+  const value = parseChallenge(params);
+  const deck = { editionWeek: '2026-12-27', mode: 'live', category: { name: '카페' } };
+  assert.equal(value.score, 91.6);
+  assert.equal(sameEdition(value, deck), true);
+  assert.doesNotMatch(renderChallengeBanner(value, deck), /<img/);
+  for (const score of ['NaN', '0', '101']) {
+    params.set('challenge_score', score);
+    assert.equal(parseChallenge(params), null);
+  }
+});

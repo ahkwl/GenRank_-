@@ -1,3 +1,8 @@
+import { parseChallenge, renderChallengeBanner, sameEdition } from './challenge.js';
+
+const pages = typeof window !== 'undefined' && window.__PAGES__;
+const spriteUrl = name => (pages?.base || '') + '/sprites/' + name;
+const entityUrl = id => (pages ? 'https://www.genrank.com/ko-kr/e/' : '/b/') + encodeURIComponent(id);
 /**
  * 우리 동네 AI 1등 가게 — 웹 네이티브 인터랙션 엔진
  * 1) 동네(지역)·가게·전국 브랜드 통합 검색 (/api/search) — 로딩·빈 결과·오류 안내 완비
@@ -211,11 +216,11 @@ function initGlobalSearch() {
               ${ents.slice(0, 6).map((e) => `
                 <li>
                   <div class="search-hit-main">
-                    <a href="/b/${encodeURIComponent(e.slug || e.id)}">${esc(e.name)}</a>
+                    <a href="${entityUrl(e.slug || e.id)}">${esc(e.name)}</a>
                     <span class="search-hit-sub">${esc(e.categoryName || '')}${e.inclusionRate4w != null ? ` · 최근 4주 포함률 ${esc(e.inclusionRate4w)}%` : ''}</span>
                   </div>
                   <div class="search-hit-links">
-                    <a href="/b/${encodeURIComponent(e.slug || e.id)}">4주 도전 →</a>
+                    <a href="${entityUrl(e.slug || e.id)}">4주 도전 →</a>
                     <a class="r-ext" href="${esc(e.genrankUrl)}" target="_blank" rel="noopener noreferrer">GenRank ↗</a>
                   </div>
                 </li>
@@ -777,7 +782,9 @@ export class EuljiroTycoon {
       if (!reg) return;
       sfx.click();
       const target = leaf ? `/r/${encodeURIComponent(reg)}/${encodeURIComponent(leaf)}` : `/r/${encodeURIComponent(reg)}`;
-      window.location.href = target;
+      window.location.href = pages
+        ? pages.base + (pages.leaves[reg].includes(leaf) ? target : '/r/' + reg + '/' + pages.leaves[reg][0]) + '/'
+        : target;
     };
     this.el.quickRegionSelect?.addEventListener('change', navigateQuick);
     this.el.quickLeafSelect?.addEventListener('change', navigateQuick);
@@ -1042,7 +1049,7 @@ export class EuljiroTycoon {
       this.el.btnCcPage?.classList.add('hidden');
     } else {
       this.el.btnCcPage?.classList.remove('hidden');
-      this.el.btnCcPage.href = `/b/${encodeURIComponent(ent.slug || ent.id)}`;
+      this.el.btnCcPage.href = entityUrl(ent.slug || ent.id);
     }
     this.el.btnCcGenrank.href = ent.genrankUrl || this.deck.category.genrankUrl;
     this.openModal(this.el.ccModal);
@@ -1322,7 +1329,7 @@ export class EuljiroTycoon {
     if (!this.el.stampFx || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
     const mark = document.createElement('img');
-    mark.src = '/sprites/ink_approved.png';
+    mark.src = spriteUrl('ink_approved.png');
     mark.alt = '';
     mark.className = 'fx-stamp-mark';
     this.el.stampFx.appendChild(mark);
@@ -1334,7 +1341,7 @@ export class EuljiroTycoon {
     };
     boosts.forEach((b, i) => {
       const memo = document.createElement('img');
-      memo.src = '/sprites/memo_slip.png';
+      memo.src = spriteUrl('memo_slip.png');
       memo.alt = '';
       memo.className = 'fx-memo-slip';
       memo.style.setProperty('--dx', `${offsets[b.surface] ?? 0}px`);
@@ -1398,7 +1405,8 @@ export class EuljiroTycoon {
       challenge_rank: String(client.rank),
       challenge_grade: grade,
     });
-    return `${window.location.origin}${basePath}?${params.toString()}`;
+    const route = pages ? pages.base + basePath + '/' : basePath;
+    return `${window.location.origin}${route}?${params.toString()}`;
   }
 
   openEndingModal(terminated) {
@@ -1634,7 +1642,7 @@ export class EuljiroTycoon {
 
     if (this.el.clientPortraitImg) {
       const stressed = this.state.trust <= 1;
-      this.el.clientPortraitImg.src = stressed ? '/sprites/portrait_client_warn.png' : '/sprites/portrait_client_ok.png';
+      this.el.clientPortraitImg.src = spriteUrl(stressed ? 'portrait_client_warn.png' : 'portrait_client_ok.png');
       this.el.clientPortraitFrame?.classList.toggle('is-warn', stressed);
       if (this.el.clientPortraitLabel) {
         this.el.clientPortraitLabel.textContent = this.isRegional
@@ -1666,7 +1674,7 @@ export class EuljiroTycoon {
           const safeName = String(e.name).replaceAll('&', '&amp;').replaceAll('<', '&lt;');
           const nameNode = e.isNewShop
             ? `<span>${safeName}</span>`
-            : `<a href="/b/${encodeURIComponent(e.slug || e.id)}">${safeName}</a>`;
+            : `<a href="${entityUrl(e.slug || e.id)}">${safeName}</a>`;
           const mineTag = isMine ? `<em class="tag-mine">${this.isRegional ? '[내 가게]' : '[내 담당]'}</em>` : '';
           return `
             <li class="rank-row ${isMine ? 'is-client' : ''}">
@@ -1854,6 +1862,12 @@ export class EuljiroTycoon {
 if (typeof document !== 'undefined') document.addEventListener('DOMContentLoaded', () => {
   initGlobalSearch();
   if (window.__EULJIRO_BOOT__ && window.__EULJIRO_BOOT__.deck) {
-    window.__EULJIRO_APP__ = new EuljiroTycoon(window.__EULJIRO_BOOT__);
+    const boot = window.__EULJIRO_BOOT__;
+    if (pages) {
+      const challenge = parseChallenge(new URLSearchParams(location.search));
+      document.querySelector('#game-top')?.insertAdjacentHTML('afterend', renderChallengeBanner(challenge, boot.deck));
+      boot.challenge = sameEdition(challenge, boot.deck) ? challenge : null;
+    }
+    window.__EULJIRO_APP__ = new EuljiroTycoon(boot);
   }
 });

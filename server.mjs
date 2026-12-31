@@ -1,3 +1,4 @@
+import { parseChallenge } from './public/euljiro/challenge.js';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -35,22 +36,6 @@ const MIME_TYPES = {
   '.wasm': 'application/wasm',
   '.pck': 'application/octet-stream',
 };
-
-function parseChallenge(searchParams) {
-  const shop = (searchParams.get('challenge_shop') || '').trim().slice(0, 24);
-  const scoreRaw = Number(searchParams.get('challenge_score'));
-  const rankRaw = Number(searchParams.get('challenge_rank'));
-  const grade = (searchParams.get('challenge_grade') || '').trim().slice(0, 6);
-  if (!shop || !Number.isFinite(scoreRaw) || scoreRaw <= 0 || scoreRaw > 100) return null;
-  return {
-    shop,
-    week: (searchParams.get('challenge_week') || '').slice(0, 10),
-    mode: searchParams.get('challenge_mode'),
-    score: +scoreRaw.toFixed(1),
-    rank: Number.isFinite(rankRaw) && rankRaw >= 1 && rankRaw <= 20 ? Math.round(rankRaw) : 1,
-    grade: grade || 'S',
-  };
-}
 
 function getOrigin(req) {
   const proto = req.headers['x-forwarded-proto'] || 'http';

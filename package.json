@@ -1,13 +1,14 @@
 {
-  "name": "ai-arena-genrank",
+  "name": "genrank-shop-tycoon",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "AI 아레나: GenRank.com API 기반 AI 브랜드 카드 배틀 게임 (개발 트랙 프로토타입)",
+  "description": "우리 동네 AI 1등 가게 — GenRank.com API 기반 픽셀 경영 게임",
   "scripts": {
     "start": "node server.mjs",
     "dev": "node --watch server.mjs",
-    "test": "node --test test/*.test.mjs"
+    "test": "node --test test/*.test.mjs",
+    "pages": "node scripts/pages.mjs"
   },
   "engines": {
     "node": ">=20.0.0"
